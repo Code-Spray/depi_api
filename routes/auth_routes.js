@@ -1,0 +1,23 @@
+import { Router } from "express";
+import { checkUserBody ,auth} from "../middlewares/auth_middleware";
+import { signup } from "../controlers/auth_controler";
+
+const router = Router()
+
+router.get("/signup",(req,res,next) => {
+    try {
+      checkUserBody(req.body, ["nickname", "username", "email", "password"])
+      next()
+    } catch (error) {
+      res.status(400).send({ message: error.message })
+    }
+},signup)
+
+
+router.post("/login",(req,res,next) => {
+  checkUserBody(req.body, ["username", "password"])
+  auth(req.header)
+}, login)
+
+
+export default router 

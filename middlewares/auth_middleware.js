@@ -1,7 +1,7 @@
 import val from "validator"
 
-function checkUserBody(ob, fields) {
-  const { nickname, username, email, password } = ob
+export function checkUserBody(validationOb, fields) {
+  const { nickname, username, email, password } = validationOb
 
   fields.forEach(field => {
     if (field === "nickname") {
@@ -49,10 +49,10 @@ function checkUserBody(ob, fields) {
       throw new Error(`Unknown field: ${field}`);
     }
   })
-  return ob
+  return validationOb
 }
 
-export function auth(req, res) {
+export function auth(header) {
   const header = req.headers.authorization
   const token = header && header.split(" ")[1]
 
@@ -66,13 +66,13 @@ export function auth(req, res) {
   }
 }
 
-export function validateBody(fields) {
-  return (req, res, next) => {
-    try {
-      checkUserBody(req.body, fields)
-      next()
-    } catch (error) {
-      res.status(400).send({ message: error.message })
-    }
-  }
-}
+// export function validateBody(fields) {
+//   return (req, res, next) => {
+//     try {
+//       checkUserBody(req.body, fields)
+//       next()
+//     } catch (error) {
+//       res.status(400).send({ message: error.message })
+//     }
+//   }
+// }
