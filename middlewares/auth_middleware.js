@@ -1,0 +1,78 @@
+import val from "validator"
+
+function checkUserBody(ob, fields) {
+  const { nickname, username, email, password } = ob
+
+  fields.forEach(field => {
+    if (field === "nickname") {
+      if (typeof (nickname) !== "string" || nickname === "") {
+        throw new Error("Nickname must be string and not empty string");
+      }
+    }
+    else if (field === "username") {
+      if (typeof (username) !== "string" || username === "") {
+        throw new Error("Username must be string and not empty string");
+      }
+    }
+    else if (field === "email") {
+      if (typeof (email) !== "string" || email === "") {
+        throw new Error("Email must be string and not empty string");
+      }
+      if (!val.isEmail(email)) {
+        throw new Error("Email format Incorrect");
+      }
+    }
+    else if (field === "password") {
+      if (typeof (password) !== "string" || password === "") {
+        throw new Error("Password must be string and not empty string");
+      }
+
+      let passwordRequirements = {
+        minLength: 4,                  // الحد الأدنى للطول هو 8 محارف
+        minLowercase: 0,               // محرف صغير واحد على الأقل (a-z)
+        minUppercase: 0,               // محرف كبير واحد على الأقل (A-Z)
+        minNumbers: 1,                 // رقم واحد على الأقل (0-9)
+        minSymbols: 0,                 // رمز خاص واحد على الأقل (مثل @, #, $, إلخ)
+        returnScore: false,            // إرجاع قيمة منطقية (Boolean) وليس نتيجة رقمية
+        pointsPerUnique: 1,            // النقاط الممنوحة لكل محرف فريد
+        pointsPerRepeat: 0.5,          // النقاط الممنوحة عند تكرار المحارف
+        pointsForContainingLower: 10,  // نقاط إضافية لوجود محارف صغيرة
+        pointsForContainingUpper: 10,  // نقاط إضافية لوجود محارف كبيرة
+        pointsForContainingNumber: 10, // نقاط إضافية لوجود أرقام
+        pointsForContainingSymbol: 10  // نقاط إضافية لوجود رموز
+      }
+      if (!val.isStrongPassword(password, passwordRequirements)) {
+        throw new Error(`Enter stronger password`);
+      }
+    }
+    else {
+      throw new Error(`Unknown field: ${field}`);
+    }
+  })
+  return ob
+}
+
+export function auth(req, res) {
+  const header = req.headers.authorization
+  const token = header && header.split(" ")[1]
+
+  try {
+    const user = jwt.verify(token, process.env.secret)
+    console.log("Authunticated : ", user)
+    return user
+  } catch (error) {
+    console.log("unauthorized : ", error)
+    throw new Error("unauthorized");
+  }
+}
+
+export function validateBody(fields) {
+  return (req, res, next) => {
+    try {
+      checkUserBody(req.body, fields)
+      next()
+    } catch (error) {
+      res.status(400).send({ message: error.message })
+    }
+  }
+}
