@@ -5,15 +5,6 @@ import { con } from "../db.js"
 
 export async function signup(req, res) {
   console.log(req.body)
-  // let user_info = {}
-
-  // try {
-  //   user_info = checkUserBody(req.body, ["nickname", "username", "email", "password"])
-  // } catch (error) {
-  //   console.log("Error in request body : ", error.message)
-  //   res.status(400).send({ message: error.message })
-  //   return
-  // }
 
   let { nickname, username, email, password } = req.body
 
@@ -45,20 +36,16 @@ export async function signup(req, res) {
   try {
     const insertq = `INSERT INTO users_data (username , email , password , nickname) 
         VALUES ($1,$2,$3,$4)
-        RETURNING id , username, email, nickname
+        RETURNING id
         `
     let values = [username, email, password, nickname]
     const addingResult = await con.query(insertq, values)
     try {
       const newUserId = addingResult.rows[0].id
       let token = jwt.sign({ id: newUserId, roll: "normalUser" }, process.env.secret, { expiresIn: "2h" })
-      console.log({
-        "what's added": addingResult.rows,
-        "JWT": token
-      })
       res.status(201).send({
-        "what's added": addingResult.rows,
-        "JWT": token
+        id: newUserId,
+        token: token
       })
       return
     } catch (error) {
@@ -76,16 +63,6 @@ export async function signup(req, res) {
 
 export async function login(req, res) {
   console.log(req.body)
-
-  // let user_info = {}
-  // try {
-  //   user_info = checkUserBody(req.body, ["username", "password"])
-  // } catch (error) {
-  //   console.log("Error in request body : ", error.message)
-  //   res.status(400).send({ message: error.message })
-  //   return
-  // }
-
   let id
   let { username, password } = req.body
 
@@ -121,13 +98,9 @@ export async function login(req, res) {
 
   try {
     let token = jwt.sign({ "id": id, "roll": "normalUser" }, process.env.secret, { expiresIn: "2h" })
-    console.log({
-      "message": "welcome to your Budget Tracker",
-      "JWT": token
-    })
-    res.status(201).send({
-      "message": "welcome to your Budget Tracker",
-      "JWT": token
+    res.status(200).send({
+      id: id,
+      token: token
     })
     return
   } catch (error) {

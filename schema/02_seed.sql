@@ -14,9 +14,9 @@ INSERT INTO trips (title, destination, description, price, duration_days, hotel_
 VALUES ('Sharm Weekend', 'Sharm El Sheikh', 'Sample trip for testing', 5500.00, 3, 1);
 
 INSERT INTO trip_itinerary (trip_id, day_number, title, description) VALUES
-  (1, 1, 'Arrival', 'Check-in and free time'),
-  (1, 2, 'Diving day', 'Snorkeling trip'),
-  (1, 3, 'Departure', 'Check-out');
+  (2, 1, 'Arrival', 'Check-in and free time'),
+  (2, 2, 'Diving day', 'Snorkeling trip'),
+  (3, 3, 'Departure', 'Check-out');
 
 COMMIT;
 

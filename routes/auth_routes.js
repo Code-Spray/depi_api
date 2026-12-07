@@ -2,9 +2,9 @@ import { Router } from "express";
 import { checkUserBody } from "../middlewares/auth_middleware.js";
 import { signup, login } from "../controlers/auth_controler.js";
 
-const router = Router()
+const authRouter = Router()
 
-router.post("/signup", (req, res, next) => {
+authRouter.post("/signup", (req, res, next) => {
   try {
     checkUserBody(req.body, ["nickname", "username", "email", "password"])
     next()
@@ -14,7 +14,7 @@ router.post("/signup", (req, res, next) => {
 }, signup)
 
 
-router.post("/login", (req, res, next) => {
+authRouter.post("/login", (req, res, next) => {
   try {
     checkUserBody(req.body, ["username", "password"])
     next()
@@ -24,4 +24,4 @@ router.post("/login", (req, res, next) => {
 }, login)
 
 
-export default router 
+export default authRouter 

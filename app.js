@@ -3,6 +3,8 @@ import cors from "cors"
 import express from "express"
 import { testDatabaseConection,con } from "./db.js"
 import authRouter from "./routes/auth_routes.js"
+import tripsRouter from "./routes/trips_routes.js"
+
 
 const app = express()
 
@@ -26,9 +28,11 @@ app.get("/", (req, res) => {
 
 app.use("/auth", authRouter)
 
+app.use("/trips",tripsRouter)
 
 app.use((req, res, next) => {
-  res.status(404).send({ message: "the endpoin-t doesn't exist" })
+  res.status(404).send({ message: "the endpoint doesn't exist" })
+  return
 })
 
 const port = process.env.port || 3000
