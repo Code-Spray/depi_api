@@ -1,12 +1,51 @@
 # Travel Agency API
 
-Backend for the Travel Agency website (customer portal and admin dashboard).
+Backend API for the Travel Agency website: the customer portal, the admin dashboard, and (planned) an AI chatbot.
 
-- **Stack:** Node.js (ES modules), Express 5, PostgreSQL (`pg`), JWT (`jsonwebtoken`), bcrypt, validator
+- **Stack:** Node.js (ES modules), Express 5, PostgreSQL (`pg`), JWT (`jsonwebtoken`), bcrypt, validator, cors, dotenv
 - **Format:** JSON (`application/json`)
 - **Auth:** Bearer JWT in the `Authorization` header, valid for 2 hours
 
+---
+
+## Project Structure
+
+```
+depi_api/
+├── app.js                          # Express app setup, route mounting, 404 handler
+├── db.js                           # PostgreSQL connection pool and connection test
+├── package.json
+├── controlers/                     # Request handlers (note: folder spelled "controlers")
+│   ├── auth_controler.js           # signup, login
+│   ├── user_controler.js           # get user by id
+│   ├── trips_controlers.js         # public trip listing and details
+│   ├── booking_controler.js        # create booking, get booking by id
+│   ├── reviews_controler.js        # add review, list visible reviews for a trip
+│   └── admin/
+│       ├── admin_trips_controler.js
+│       ├── admin_hotels_controler.js
+│       └── admin_reviwes_controler.js
+├── middlewares/
+│   ├── auth_middleware.js          # checkUserBody, JWT helpers, requireAuth, requireAdmin
+│   └── booking_middleware.js       # validateBookingBody
+├── routes/
+│   ├── auth_routes.js
+│   ├── user_router.js
+│   ├── trips_routes.js
+│   ├── booking_routes.js
+│   ├── reviews_router.js
+│   └── admin_router.js
+└── schema/
+    ├── 01_schema.sql               # Core tables (required)
+    ├── 02_seed.sql                 # Sample data (optional)
+    └── 03_chatbot_kb.sql           # pgvector placeholder (not used yet)
+```
+
+---
+
 ## Setup
+
+### 1. Environment variables
 
 Create a `.env` file in the project root:
 
@@ -16,28 +55,42 @@ secret=your_jwt_secret
 port=3000
 ```
 
+| Variable | Used for |
+|---|---|
+| `databaseUrl` | PostgreSQL connection string (`db.js`) |
+| `secret` | JWT signing and verification (`auth_controler.js`, `auth_middleware.js`) |
+| `port` | HTTP port. Defaults to `3000` if not set. |
+
+`.env` and `node_modules/` are listed in `.gitignore`.
+
+### 2. Database
+
 Create the schema on a new database:
 
 ```
 psql "$databaseUrl" -f schema/01_schema.sql
 ```
 
-Load the seed data (optional):
+Load the sample data (optional):
 
 ```
 psql "$databaseUrl" -f schema/02_seed.sql
 ```
 
-The chatbot schema `schema/03_chatbot_kb.sql` is a placeholder. It needs the `pgvector` extension on the server, and nothing in the API uses it yet.
+The chatbot schema `schema/03_chatbot_kb.sql` needs the `pgvector` extension on the server. Nothing in the API uses it yet.
 
-Install and run:
+### 3. Install and run
 
 ```
 npm install
 npm start
 ```
 
-To make an admin user, sign up normally through `POST /auth/signup`, then run:
+`npm start` runs `node app.js`. On startup, the app runs a test query (`SELECT NOW()`) and logs whether the database connection works.
+
+### 4. Create an admin
+
+Sign up normally through `POST /auth/signup`, then run:
 
 ```
 UPDATE users_data SET role = 'admin' WHERE username = 'your_username';
@@ -51,15 +104,15 @@ UPDATE users_data SET role = 'admin' WHERE username = 'your_username';
 
 **Naming:** request bodies use camelCase. Database-backed objects returned by the trip, hotel, and review endpoints use snake_case (`duration_days`, `image_url`, `is_visible`, `day_number`, `trip_id`, `created_at`).
 
-**Response shapes:** Most endpoints in the trip, booking, review, and admin modules use this envelope:
+**Response shapes:**
 
-```json
-{ "status": "success", "message": "...", "data": {}, "meta": null }
-```
-
-Error responses in those modules use `{ "status": "fail", "message": "..." }`.
-
-The auth and user modules use `{ "message": "..." }` for both success and error responses. `GET /users/:id` returns the user row directly, with no envelope.
+- Trip, hotel, booking, review, and admin endpoints use this envelope:
+  ```json
+  { "status": "success", "message": "...", "data": {}, "meta": null }
+  ```
+  Errors use `{ "status": "fail", "message": "..." }`.
+- Auth endpoints use `{ "message": "..." }` for both success and error responses. Login and signup also return `status`, `data`, and `meta` on success.
+- `GET /users/:id` returns the user row directly, with no envelope.
 
 **Authorization levels:**
 
@@ -68,7 +121,7 @@ The auth and user modules use `{ "message": "..." }` for both success and error 
 | Public | No token needed | n/a |
 | JWT | Valid token required | `401 { "status": "fail", "message": "unauthorized" }` |
 | Admin JWT | Valid token with `role: "admin"` | `403 { "status": "fail", "message": "Forbidden: Admins only" }` |
-| Owner or Admin | Valid token, and the resource belongs to the user or the user is admin | `403 { "status": "fail", "message": "Forbidden" }` (`/users` returns `{ "message": "Forbidden" }`) |
+| Owner or Admin | Token belongs to the resource owner, or the user is admin | `403 { "status": "fail", "message": "Forbidden" }` (`/users` returns `{ "message": "Forbidden" }`) |
 
 Unknown routes return `404 { "message": "the endpoint doesn't exist" }`.
 
@@ -94,6 +147,8 @@ Rules:
 - `email` must be a valid email format.
 - `password` must be at least 4 characters and contain at least one number.
 
+The password is hashed with bcrypt before it is stored.
+
 **Response: 201 Created**
 
 ```json
@@ -106,9 +161,9 @@ Rules:
 ```
 
 **Errors**
-- `400 { "message": "..." }` when validation fails. The message names the field.
+- `400 { "message": "..." }`: validation failed. The message names the field.
 - `409 { "message": "The username or email already exists" }`
-- `500 { "message": "..." }` on hashing or database errors.
+- `500 { "message": "..." }`: hashing or database error.
 
 ### POST /auth/login (Public)
 
@@ -121,7 +176,7 @@ Rules:
 }
 ```
 
-The same field rules as signup are applied to `password`, so the password must still pass the strength check.
+The password goes through the same strength check as signup.
 
 **Response: 200 OK**
 
@@ -135,11 +190,11 @@ The same field rules as signup are applied to `password`, so the password must s
 ```
 
 **Errors**
-- `400 { "message": "..." }` when `username` or `password` is missing, or the password does not meet the strength rules.
+- `400 { "message": "..." }`: missing field or weak password.
 - `401 { "message": "the username or password is Incorrect" }`
 - `500 { "message": "Error from the Database while logging in" }`
 
-### POST /auth/logout (Public): Not implemented yet
+### POST /auth/logout (Public): Not implemented
 
 Planned. Until then, the client should delete the token.
 
@@ -149,14 +204,9 @@ Planned. Until then, the client should delete the token.
 
 ### GET /users/:id (JWT, owner or admin)
 
-**Request**
-
-- URL: `GET /users/12`
-- Header: `Authorization: Bearer <JWT>`
+**Request:** `GET /users/12` with `Authorization: Bearer <JWT>`
 
 **Response: 200 OK**
-
-The user row is returned directly, without the envelope:
 
 ```json
 {
@@ -172,7 +222,7 @@ The user row is returned directly, without the envelope:
 **Errors**
 - `400 { "message": "Invalid user id" }`
 - `401 { "status": "fail", "message": "unauthorized" }`
-- `403 { "message": "Forbidden" }` when the user is neither the owner nor an admin.
+- `403 { "message": "Forbidden" }`
 - `404 { "message": "User not found" }`
 - `500 { "message": "Error from the Database while getting the user" }`
 
@@ -180,9 +230,9 @@ The user row is returned directly, without the envelope:
 
 ## 03. Trips (Public)
 
-Public endpoints return only trips where `is_visible = true`. A hidden trip returns `404` on the public routes.
+Public endpoints return only trips where `is_visible = true`. A hidden trip returns `404` on public routes.
 
-Trip object shape:
+Trip object:
 
 ```json
 {
@@ -203,15 +253,13 @@ Trip object shape:
 }
 ```
 
-`price` is a string because PostgreSQL `NUMERIC` values come back as strings. `hotel_id` is returned as an ID only. The hotel details are not joined into the response.
+`price` is a string because PostgreSQL `NUMERIC` values come back as strings. `hotel_id` is only the ID. Hotel details are not joined.
 
 ### GET /trips (Public)
 
 **Query parameters (optional)**
 - `page`: default `1`
-- `limit`: default `10`, maximum `100`
-
-**Request**: `GET /trips?page=1&limit=10`
+- `limit`: default `10`, max `100`
 
 **Response: 200 OK**
 
@@ -231,8 +279,6 @@ Trip object shape:
 
 ### GET /trips/:id (Public)
 
-**Request**: `GET /trips/1`
-
 **Response: 200 OK**
 
 ```json
@@ -245,41 +291,27 @@ Trip object shape:
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid trip ID" }`
-- `404 { "status": "fail", "message": "Trip not found" }`. This is also returned for hidden trips, so visitors cannot tell that a hidden trip exists.
+- `404 { "status": "fail", "message": "Trip not found" }`: also returned for hidden trips, so visitors cannot tell a hidden trip exists.
 - `500 { "status": "fail", "message": "Error from the Database while getting the trip" }`
 
 ---
 
 ## 04. Trips (Admin)
 
-All admin trip endpoints require an Admin JWT.
+All endpoints require an Admin JWT.
 
-### GET /admin/trips (Admin JWT)
-
-Lists all trips, visible and hidden.
+### GET /admin/trips
 
 **Query parameters (optional)**
 - `page`: default `1`
-- `limit`: default `10`, maximum `100`
-- `isVisible`: `true` or `false` to filter. Any other value is ignored.
+- `limit`: default `10`, max `100`
+- `isVisible`: `true` or `false` to filter. Other values are ignored.
 
-**Request**: `GET /admin/trips?page=1&limit=10&isVisible=false`
+Returns visible and hidden trips.
 
-**Response: 200 OK**
+**Response: 200 OK**: same envelope as `GET /trips`, with `is_visible` included.
 
-```json
-{
-  "status": "success",
-  "message": "Trips fetched successfully",
-  "data": [ { "...trip object, including is_visible..." } ],
-  "meta": { "page": 1, "limit": 10, "total": 2, "totalPages": 1 }
-}
-```
-
-**Errors**
-- `500 { "status": "fail", "message": "Error from the Database while getting trips" }`
-
-### POST /admin/trips (Admin JWT)
+### POST /admin/trips
 
 **Request body**
 
@@ -307,58 +339,35 @@ Lists all trips, visible and hidden.
 | `description` | no | string |
 | `price` | yes | number, 0 or more |
 | `durationDays` | yes | integer, greater than 0 |
-| `imageUrl` | no | string (a single URL) |
+| `imageUrl` | no | string |
 | `hotelId` | no | positive integer. Must match an existing hotel. |
 | `isVisible` | no | boolean, default `true` |
-| `itinerary` | no | array. Each item needs a unique positive integer `dayNumber` and a `title` of up to 200 characters. `description` is optional. |
+| `itinerary` | no | array. Each item needs a unique positive integer `dayNumber` and a `title` up to 200 characters. `description` is optional. |
 
-The trip and its itinerary are saved in one transaction, so a failed itinerary item leaves no trip behind.
+The trip and its itinerary are saved in one transaction. If an itinerary item fails, no trip is saved.
 
-**Response: 201 Created**
-
-```json
-{
-  "status": "success",
-  "message": "Trip created successfully",
-  "data": { "...trip object with itinerary..." },
-  "meta": null
-}
-```
+**Response: 201 Created**: the trip object with its itinerary.
 
 **Errors**
-- `400 { "status": "fail", "message": "..." }`. The message names the first invalid field, or says `hotelId does not match any hotel`.
+- `400 { "status": "fail", "message": "..." }`: the message names the first invalid field, or `hotelId does not match any hotel`.
 - `500 { "status": "fail", "message": "Error from the Database while creating trip" }`
 
-### PUT /admin/trips/:id (Admin JWT)
+### PUT /admin/trips/:id
 
-Replaces the trip. Send the full object with the same body as POST.
+Replaces the trip. Send the full body, same as POST.
 
-**Request**: `PUT /admin/trips/1`
+- `isVisible` omitted: the current value is kept.
+- `itinerary` omitted: the current itinerary is kept. If sent, it replaces the whole itinerary. Send `[]` to remove all days.
 
-Two fields are optional on update:
-- `isVisible`: if omitted, the current value is kept.
-- `itinerary`: if omitted, the current itinerary is kept. If sent, the whole itinerary is replaced. Send `[]` to remove all days.
-
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Trip updated successfully",
-  "data": { "...updated trip object with itinerary..." },
-  "meta": null
-}
-```
+**Response: 200 OK**: the updated trip object with itinerary.
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid trip ID" }`
-- `400 { "status": "fail", "message": "..." }`: validation error, same as POST.
+- `400`: validation error, same as POST.
 - `404 { "status": "fail", "message": "Trip not found" }`
 - `500 { "status": "fail", "message": "Error from the Database while updating trip" }`
 
-### PATCH /admin/trips/:id/visibility (Admin JWT)
-
-Shows or hides a trip on the public website.
+### PATCH /admin/trips/:id/visibility
 
 **Request body**
 
@@ -366,16 +375,7 @@ Shows or hides a trip on the public website.
 { "isVisible": false }
 ```
 
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Trip visibility updated successfully",
-  "data": { "...trip object with itinerary..." },
-  "meta": null
-}
-```
+**Response: 200 OK**: the trip object with itinerary.
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid trip ID" }`
@@ -383,9 +383,9 @@ Shows or hides a trip on the public website.
 - `404 { "status": "fail", "message": "Trip not found" }`
 - `500 { "status": "fail", "message": "Error from the Database while updating trip visibility" }`
 
-### DELETE /admin/trips/:id (Admin JWT)
+### DELETE /admin/trips/:id
 
-Permanently deletes the trip. Its itinerary is removed with it. Bookings for the trip are removed too, because the foreign key cascades.
+Permanently deletes the trip. Its itinerary and its bookings are removed too (the foreign keys cascade).
 
 **Response: 200 OK**
 
@@ -407,9 +407,9 @@ Permanently deletes the trip. Its itinerary is removed with it. Bookings for the
 
 ## 05. Hotels (Admin)
 
-All hotel endpoints require an Admin JWT. Hotels are linked to trips through `hotelId`.
+All endpoints require an Admin JWT. Hotels link to trips through `hotelId`.
 
-Hotel object shape:
+Hotel object:
 
 ```json
 {
@@ -426,25 +426,13 @@ Hotel object shape:
 }
 ```
 
-### GET /admin/hotels (Admin JWT)
+### GET /admin/hotels
 
-**Query parameters (optional)**: `page` (default `1`), `limit` (default `10`, maximum `100`)
+**Query parameters (optional):** `page` (default `1`), `limit` (default `10`, max `100`)
 
-**Response: 200 OK**
+**Response: 200 OK**: the list envelope with `meta`.
 
-```json
-{
-  "status": "success",
-  "message": "Hotels fetched successfully",
-  "data": [ { "...hotel object..." } ],
-  "meta": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
-}
-```
-
-**Errors**
-- `500 { "status": "fail", "message": "Error from the Database while getting hotels" }`
-
-### POST /admin/hotels (Admin JWT)
+### POST /admin/hotels
 
 **Request body**
 
@@ -463,65 +451,38 @@ Hotel object shape:
 | Field | Required | Rules |
 |---|---|---|
 | `name` | yes | string, 1 to 150 characters |
-| `city` | no | string, up to 100 characters |
-| `country` | no | string, up to 100 characters |
-| `address` | no | string, up to 1000 characters |
+| `city` | no | up to 100 characters |
+| `country` | no | up to 100 characters |
+| `address` | no | up to 1000 characters |
 | `stars` | no | integer from 1 to 5 |
-| `description` | no | string, up to 5000 characters |
-| `imageUrl` | no | string, up to 2000 characters |
+| `description` | no | up to 5000 characters |
+| `imageUrl` | no | up to 2000 characters |
 
-Optional string fields are trimmed, and an empty string is stored as `null`.
+Optional strings are trimmed. An empty string is stored as `null`.
 
-**Response: 201 Created**
-
-```json
-{
-  "status": "success",
-  "message": "Hotel created successfully",
-  "data": { "...hotel object..." },
-  "meta": null
-}
-```
+**Response: 201 Created**: the hotel object.
 
 **Errors**
-- `400 { "status": "fail", "message": "..." }`: the message names the invalid field.
+- `400 { "status": "fail", "message": "..." }`: names the invalid field.
 - `500 { "status": "fail", "message": "Error from the Database while creating hotel" }`
 
-### PUT /admin/hotels/:id (Admin JWT)
+### PUT /admin/hotels/:id
 
-Replaces the hotel. Send the full object with the same body as POST. Optional fields that are left out are set to `null`.
+Replaces the hotel. Optional fields left out are set to `null`.
 
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Hotel updated successfully",
-  "data": { "...updated hotel object..." },
-  "meta": null
-}
-```
+**Response: 200 OK**: the updated hotel object.
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid hotel ID" }`
-- `400 { "status": "fail", "message": "..." }`: validation error, same as POST.
+- `400`: validation error.
 - `404 { "status": "fail", "message": "Hotel not found" }`
 - `500 { "status": "fail", "message": "Error from the Database while updating hotel" }`
 
-### DELETE /admin/hotels/:id (Admin JWT)
+### DELETE /admin/hotels/:id
 
-Deletes the hotel. Trips that used it keep existing, and their `hotel_id` is set to `null`.
+Trips that used the hotel stay, and their `hotel_id` becomes `null`.
 
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Hotel deleted successfully",
-  "data": { "id": 1 },
-  "meta": null
-}
-```
+**Response: 200 OK**: `{ "status": "success", "message": "Hotel deleted successfully", "data": { "id": 1 }, "meta": null }`
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid hotel ID" }`
@@ -534,7 +495,7 @@ Deletes the hotel. Trips that used it keep existing, and their `hotel_id` is set
 
 ### POST /booking (JWT)
 
-Creates a booking for the logged-in user. The booking is linked to the user ID from the token.
+Creates a booking for the logged-in user. The user ID comes from the token.
 
 **Request body**
 
@@ -553,14 +514,14 @@ Creates a booking for the logged-in user. The booking is linked to the user ID f
 | Field | Required | Rules |
 |---|---|---|
 | `tripId` | yes | positive integer. The trip must exist. |
-| `fullName` | yes | string, 1 to 150 characters |
+| `fullName` | yes | 1 to 150 characters |
 | `email` | yes | valid email, up to 255 characters |
-| `phone` | yes | string, up to 30 characters |
+| `phone` | yes | up to 30 characters |
 | `travelersCount` | no | positive integer, default `1` |
 | `travelDate` | no | `YYYY-MM-DD` |
 | `notes` | no | string |
 
-The endpoint does not check whether the trip is visible. A hidden trip can still be booked if its ID is known.
+The endpoint does not check whether the trip is visible. A hidden trip can be booked if its ID is known.
 
 **Response: 201 Created**
 
@@ -580,8 +541,6 @@ The endpoint does not check whether the trip is visible. A hidden trip can still
 - `500 { "message": "Error from the Database while creating booking" }`
 
 ### GET /booking/:id (JWT, owner or admin)
-
-**Request**: `GET /booking/101`, with `Authorization: Bearer <JWT>`
 
 **Response: 200 OK**
 
@@ -613,14 +572,14 @@ The endpoint does not check whether the trip is visible. A hidden trip can still
 - `404 { "status": "fail", "message": "Booking not found" }`
 - `500 { "message": "Error from the Database while getting booking" }`
 
-### Admin bookings: Not implemented yet
+### Admin bookings: Not implemented
 
 Planned:
-- `GET /admin/bookings` (list with status filter)
+- `GET /admin/bookings` (list, with status filter)
 - `GET /admin/bookings/:id`
-- `PATCH /admin/bookings/:id/status`, with allowed statuses `New`, `Contacted`, `Confirmed`, `Cancelled`
+- `PATCH /admin/bookings/:id/status` (allowed: `New`, `Contacted`, `Confirmed`, `Cancelled`)
 
-The database already has the `status` column and the `booking_status` enum.
+The `status` column and `booking_status` enum already exist in the database.
 
 ---
 
@@ -629,8 +588,6 @@ The database already has the `status` column and the `booking_status` enum.
 ### GET /reviews/:tripId (Public)
 
 Returns visible reviews for a trip, newest first.
-
-**Request**: `GET /reviews/1`
 
 **Response: 200 OK**
 
@@ -659,8 +616,6 @@ Returns visible reviews for a trip, newest first.
 
 ### POST /reviews (JWT)
 
-Requires a logged-in user. Rate limiting is not implemented yet.
-
 **Request body**
 
 ```json
@@ -675,97 +630,29 @@ Requires a logged-in user. Rate limiting is not implemented yet.
 | Field | Required | Rules |
 |---|---|---|
 | `tripId` | yes | positive integer. The trip must exist. |
-| `name` | yes | non-empty string, up to 100 characters |
+| `name` | yes | non-empty, up to 100 characters |
 | `rating` | yes | integer from 1 to 5 |
 | `comment` | yes | non-empty string |
 
-**Response: 201 Created**
+New reviews are visible by default. Rate limiting is not implemented yet.
 
-```json
-{
-  "status": "success",
-  "message": "Review added successfully",
-  "data": {
-    "id": 7,
-    "trip_id": 1,
-    "reviewer_name": "Sara",
-    "rating": 5,
-    "comment": "Amazing trip!",
-    "is_visible": true,
-    "created_at": "2026-11-20T08:00:00.000Z"
-  },
-  "meta": null
-}
-```
+**Response: 201 Created**: the review object with `is_visible: true`.
 
 **Errors**
-- `400 { "status": "fail", "message": "..." }`: validation error.
+- `400 { "status": "fail", "message": "..." }`
 - `401 { "status": "fail", "message": "unauthorized" }`
 - `404 { "status": "fail", "message": "Trip not found" }`
 - `500 { "status": "fail", "message": "Error from the Database while adding review" }`
 
-### GET /admin/reviews (Admin JWT)
+### GET /admin/reviews
 
-Lists all reviews, visible and hidden, for moderation.
+**Query parameters (optional):** `page`, `limit` (max `100`), `isVisible` (`true` or `false`)
 
-**Query parameters (optional)**
-- `page`: default `1`
-- `limit`: default `10`, maximum `100`
-- `isVisible`: `true` or `false` to filter. Any other value is ignored.
+Returns all reviews, with `trip_title` joined from trips.
 
-**Response: 200 OK**
+### PATCH /admin/reviews/:id/visibility
 
-```json
-{
-  "status": "success",
-  "message": "Reviews fetched successfully",
-  "data": [
-    {
-      "id": 7,
-      "trip_id": 1,
-      "trip_title": "Sharm Weekend",
-      "reviewer_name": "Sara",
-      "rating": 5,
-      "comment": "Amazing trip!",
-      "is_visible": true,
-      "created_at": "2026-11-20T08:00:00.000Z"
-    }
-  ],
-  "meta": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
-}
-```
-
-**Errors**
-- `500 { "status": "fail", "message": "Error from the Database while getting reviews" }`
-
-### PATCH /admin/reviews/:id/visibility (Admin JWT)
-
-Hides or shows a review on the public website.
-
-**Request body**
-
-```json
-{ "isVisible": false }
-```
-
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Review visibility updated successfully",
-  "data": {
-    "id": 7,
-    "trip_id": 1,
-    "reviewer_name": "Sara",
-    "rating": 5,
-    "comment": "Amazing trip!",
-    "is_visible": false,
-    "created_at": "2026-11-20T08:00:00.000Z"
-  },
-  "meta": null
-}
-```
+**Request body:** `{ "isVisible": false }`
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid review ID" }`
@@ -773,20 +660,9 @@ Hides or shows a review on the public website.
 - `404 { "status": "fail", "message": "Review not found" }`
 - `500 { "status": "fail", "message": "Error from the Database while updating review visibility" }`
 
-### DELETE /admin/reviews/:id (Admin JWT)
+### DELETE /admin/reviews/:id
 
 Permanently deletes a review.
-
-**Response: 200 OK**
-
-```json
-{
-  "status": "success",
-  "message": "Review deleted successfully",
-  "data": { "id": 7 },
-  "meta": null
-}
-```
 
 **Errors**
 - `400 { "status": "fail", "message": "Invalid review ID" }`
@@ -795,54 +671,41 @@ Permanently deletes a review.
 
 ---
 
-## 08. Company Info: Not implemented yet
+## 08. Company Info: Not implemented
 
-The `company_info` table exists in the schema, and the seed inserts a row, but no endpoints are wired yet.
+The `company_info` table exists and the seed inserts one row, but no endpoints are wired.
 
 Planned:
-- `GET /company` (Public): About Us text, WhatsApp number, email, phone, address.
-- `PUT /admin/company` (Admin JWT): updates the company profile and triggers the chatbot knowledge base sync.
+- `GET /company` (Public): About Us, WhatsApp number, email, phone, address
+- `PUT /admin/company` (Admin JWT): updates the profile and triggers a chatbot knowledge base sync
 
 ---
 
-## 09. AI Chatbot: Not implemented yet
+## 09. AI Chatbot: Not implemented
 
-Planned, with no code written yet. The contract below comes from the Whimsical design board, which is the reference for this section.
+Planned, no code yet.
 
-- `POST /chat` (Public, rate-limited): sends a customer message to the AI assistant and gets a reply.
-
-  Request:
+- `POST /chat` (Public, rate-limited)
   ```json
   { "message": "What trips do you have in Luxor?", "sessionId": "abc-123" }
   ```
+  Response: `{ "reply": "...", "handoffToWhatsApp": false, "whatsappUrl": null }` inside the usual envelope.
+- `POST /admin/chatbot/refresh` (Admin JWT): re-chunks and re-embeds trips, hotels, and company info into the vector store. Response includes `chunksUpdated`.
 
-  Response: 200 OK
-  ```json
-  {
-    "status": "success",
-    "message": "Reply generated successfully",
-    "data": {
-      "reply": "We have a 5-day Luxor trip.",
-      "handoffToWhatsApp": false,
-      "whatsappUrl": null
-    },
-    "meta": null
-  }
-  ```
+The placeholder table `kb_chunks` (in `schema/03_chatbot_kb.sql`) needs `pgvector`. Trip and hotel create/update endpoints are meant to trigger the knowledge base sync once this is built.
 
-- `POST /admin/chatbot/refresh` (Admin JWT): re-chunks and re-embeds trips, hotels, and company info into the vector store when admin content changes.
+---
 
-  Response: 200 OK
-  ```json
-  {
-    "status": "success",
-    "message": "Knowledge base refreshed successfully",
-    "data": { "chunksUpdated": 42 },
-    "meta": null
-  }
-  ```
+## Known Issues
 
-The placeholder table `kb_chunks` is defined in `schema/03_chatbot_kb.sql`. It needs `pgvector` and is not used yet. Trip and hotel create/update endpoints are also meant to sync the knowledge base when this is built.
+- **Seed data:** `02_seed.sql` inserts trip items with `trip_id` 2 and 3, but the seeded trip is likely ID 1, so those inserts will fail the foreign key check. Check the IDs before running the seed.
+- **Sensitive logging:** `signup` and `login` call `console.log(req.body)`, which writes plaintext passwords to the logs. Remove these lines.
+- **Token logging:** `auth()` in `auth_middleware.js` logs the decoded token on every request.
+- **Hidden trips can be booked:** `POST /booking` does not check `is_visible`.
+- **Inconsistent error shapes:** the auth and user modules use `{ "message" }` only, and some booking and review 500 responses omit `status`.
+- **Folder spelling:** `controlers/` is misspelled. Renaming it means updating every import.
+- **No rate limiting:** `POST /reviews` and the planned `POST /chat` need it.
+- **Hard-coded bcrypt cost:** signup uses a salt round of `5`. Consider `10` or higher for production.
 
 ---
 
@@ -877,5 +740,5 @@ The placeholder table `kb_chunks` is defined in `schema/03_chatbot_kb.sql`. It n
 | DELETE | /admin/reviews/:id | Admin | Done |
 | GET | /company | Public | Planned |
 | PUT | /admin/company | Admin | Planned |
-| POST | /chat | Public | Planned (chatbot, not implemented) |
-| POST | /admin/chatbot/refresh | Admin | Planned (chatbot, not implemented) |
+| POST | /chat | Public | Planned |
+| POST | /admin/chatbot/refresh | Admin | Planned |
