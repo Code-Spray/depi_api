@@ -1,7 +1,7 @@
+import "dotenv/config"
 import bc from "bcrypt"
 import jwt from "jsonwebtoken"
-import { con } from "../db"
-//app.post("/auth/signup",
+import { con } from "../db.js"
 
 export async function signup(req, res) {
   console.log(req.body)
@@ -37,8 +37,8 @@ export async function signup(req, res) {
       return
     }
   } catch (error) {
-    console.log("Error frome the Database while checking if the user already exists: ", error)
-    res.status(500).send({ message: "Error frome the Database while checking if the user already exists: " })
+    console.log("Error from the Database while checking if the user already exists: ", error)
+    res.status(500).send({ message: "Error from the Database while checking if the user already exists: " })
     return
   }
 
@@ -62,24 +62,22 @@ export async function signup(req, res) {
       })
       return
     } catch (error) {
-      console.log("Error frome the Database while making the JWT: ", error)
-      res.status(500).send({ message: "Error frome the Database while adding the user: " })
+      console.log("Error from the Database while making the JWT: ", error)
+      res.status(500).send({ message: "Error from the Database while adding the user: " })
       return
     }
   } catch (error) {
-    console.log("Error frome the Database while adding the user: ", error)
-    res.status(500).send({ message: "Error frome the Database while adding the user: " })
+    console.log("Error from the Database while adding the user: ", error)
+    res.status(500).send({ message: "Error from the Database while adding the user: " })
     return
   }
 
 }
 
-// app.post("auth/login",
-export async function login(req, res){
+export async function login(req, res) {
   console.log(req.body)
 
   // let user_info = {}
-  // let id
   // try {
   //   user_info = checkUserBody(req.body, ["username", "password"])
   // } catch (error) {
@@ -88,6 +86,7 @@ export async function login(req, res){
   //   return
   // }
 
+  let id
   let { username, password } = req.body
 
   try {
@@ -100,8 +99,8 @@ export async function login(req, res){
     }
     id = usernameCheckResult.rows[0].id
   } catch (error) {
-    console.log("Error frome the Database while checking the user existing: ", error)
-    res.status(500).send({ message: "Error frome the Database while checking the user existing" })
+    console.log("Error from the Database while checking the user existing: ", error)
+    res.status(500).send({ message: "Error from the Database while checking the user existing" })
     return
   }
 
@@ -115,8 +114,8 @@ export async function login(req, res){
       return
     }
   } catch (error) {
-    console.log("Error frome the Database while checking the password correction: ", error)
-    res.status(500).send({ message: "Error frome the Database while checking the password correction" })
+    console.log("Error from the Database while checking the password correction: ", error)
+    res.status(500).send({ message: "Error from the Database while checking the password correction" })
     return
   }
 

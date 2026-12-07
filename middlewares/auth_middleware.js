@@ -1,4 +1,6 @@
 import val from "validator"
+import jwt from "jsonwebtoken";
+
 
 export function checkUserBody(validationOb, fields) {
   const { nickname, username, email, password } = validationOb
@@ -52,8 +54,8 @@ export function checkUserBody(validationOb, fields) {
   return validationOb
 }
 
-export function auth(header) {
-  const header = req.headers.authorization
+export function auth(headers) {
+  const header = headers.authorization
   const token = header && header.split(" ")[1]
 
   try {

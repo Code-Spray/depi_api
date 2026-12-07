@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { checkUserBody } from "../middlewares/auth_middleware";
-import { signup, login } from "../controlers/auth_controler";
+import { checkUserBody } from "../middlewares/auth_middleware.js";
+import { signup, login } from "../controlers/auth_controler.js";
 
 const router = Router()
 
-router.get("/signup", (req, res, next) => {
+router.post("/signup", (req, res, next) => {
   try {
     checkUserBody(req.body, ["nickname", "username", "email", "password"])
     next()
