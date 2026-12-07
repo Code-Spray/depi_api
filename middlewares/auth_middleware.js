@@ -68,6 +68,43 @@ export function auth(headers) {
   }
 }
 
+export function optionalAuth(headers) {
+  const header = headers.authorization
+  const token = header && header.split(" ")[1]
+  if (!token) {
+    return null
+  }
+  try {
+    return jwt.verify(token, process.env.secret)
+  } catch {
+    return null
+  }
+}
+
+export function requireAuth(req, res, next) {
+  try {
+    req.user = auth(req.headers)
+    next()
+  } catch {
+    return res.status(401).send({ status: "fail", message: "unauthorized" })
+  }
+}
+
+export function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    try {
+      const user = auth(req.headers)
+      if (!allowedRoles.includes(user.role)) {
+        return res.status(403).send({ message: "Forbidden: insufficient role" })
+      }
+      req.user = user
+      next()
+    } catch {
+      return res.status(401).send({ message: "unauthorized" })
+    }
+  }
+}
+
 // export function validateBody(fields) {
 //   return (req, res, next) => {
 //     try {

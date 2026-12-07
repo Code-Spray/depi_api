@@ -49,3 +49,53 @@ export async function allTrips(req, res) {
     return
   }
 }
+
+export async function tripById(req, res) {
+  const id = Number(req.params.id, 10)
+  if (isNaN(id) || !Number.isInteger(id) || id <= 0) {
+    return res.status(400).send({
+      status: "fail",
+      message: "Invalid trip ID"
+    })
+  }
+
+  try {
+    const selectq = `
+      SELECT
+        t.*,
+        COALESCE(
+          (
+            SELECT JSON_AGG(
+              JSON_BUILD_OBJECT(
+                'id', ti.id,
+                'day_number', ti.day_number,
+                'title', ti.title,
+                'description', ti.description
+              ) ORDER BY ti.day_number ASC
+            )
+            FROM trip_itinerary ti
+            WHERE ti.trip_id = t.id
+          ),
+          '[]'::json
+        ) AS itinerary
+      FROM trips t
+      WHERE t.id = $1;
+    `
+    const selectResult = await con.query(selectq, [id])
+    if (selectResult.rows.length === 0) {
+      return res.status(404).send({
+        status: "fail",
+        message: "Trip not found"
+      })
+    }
+
+    return res.status(200).send({
+      status: "success",
+      message: "Trip fetched successfully",
+      data: selectResult.rows[0]
+    })
+  } catch (error) {
+    console.log("Error from the Database while getting the trip: ", error)
+    return res.status(500).send({ message: "Error from the Database while getting the trip" })
+  }
+}

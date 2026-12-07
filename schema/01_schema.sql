@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS trip_itinerary (
 CREATE TABLE IF NOT EXISTS bookings (
   id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   trip_id        INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  user_id        INTEGER REFERENCES users_data(id) ON DELETE SET NULL,  -- POST /booking عام، فالزائر ممكن يبقى NULL
+  user_id        INTEGER NOT NULL REFERENCES users_data(id) ON DELETE CASCADE,
   full_name      VARCHAR(150) NOT NULL,
   email          VARCHAR(255) NOT NULL,
   phone          VARCHAR(30)  NOT NULL,

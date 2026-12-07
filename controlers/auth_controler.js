@@ -36,16 +36,22 @@ export async function signup(req, res) {
   try {
     const insertq = `INSERT INTO users_data (username , email , password , nickname) 
         VALUES ($1,$2,$3,$4)
-        RETURNING id
+        RETURNING id, role
         `
     let values = [username, email, password, nickname]
     const addingResult = await con.query(insertq, values)
     try {
-      const newUserId = addingResult.rows[0].id
-      let token = jwt.sign({ id: newUserId, roll: "user" }, process.env.secret, { expiresIn: "2h" })
+      const newUser = addingResult.rows[0]
+      let token = jwt.sign({ id: newUser.id, role: newUser.role }, process.env.secret, { expiresIn: "2h" })
       res.status(201).send({
-        id: newUserId,
-        token: token
+        status: "success",
+        message: "User registered successfully",
+        data: {
+          token: token,
+          userId: newUser.id,
+          role: newUser.role
+        },
+        meta: null
       })
       return
     } catch (error) {
@@ -63,50 +69,41 @@ export async function signup(req, res) {
 
 export async function login(req, res) {
   console.log(req.body)
-  let id
-  let { username, password } = req.body
+  const { username, password } = req.body
 
   try {
-    const usernameCheckq = `SELECT * FROM users_data WHERE username = $1`
-    const usernameCheckResult = await con.query(usernameCheckq, [username])
-    if (usernameCheckResult.rowCount <= 0) {
+    const userQuery = `SELECT id, password, role FROM users_data WHERE username = $1`
+    const userResult = await con.query(userQuery, [username])
+
+    if (userResult.rowCount <= 0) {
       console.log("the username Incorrect")
       res.status(401).send({ message: "the username or password is Incorrect" })
       return
     }
-    id = usernameCheckResult.rows[0].id
-  } catch (error) {
-    console.log("Error from the Database while checking the user existing: ", error)
-    res.status(500).send({ message: "Error from the Database while checking the user existing" })
-    return
-  }
 
-  try {
-    const passwordnameCheckq = `SELECT password FROM users_data WHERE username = $1`
-    const passwordCheckResult = await con.query(passwordnameCheckq, [username])
-    const compareing = await bc.compare(password, passwordCheckResult.rows[0].password)
-    if (passwordCheckResult.rowCount <= 0 || compareing === false) {
+    const user = userResult.rows[0]
+    const isPasswordValid = await bc.compare(password, user.password)
+    if (!isPasswordValid) {
       console.log("the password Incorrect")
       res.status(401).send({ message: "the username or password is Incorrect" })
       return
     }
-  } catch (error) {
-    console.log("Error from the Database while checking the password correction: ", error)
-    res.status(500).send({ message: "Error from the Database while checking the password correction" })
-    return
-  }
 
-  try {
-    let token = jwt.sign({ "id": id, "roll": "user" }, process.env.secret, { expiresIn: "2h" })
+    const token = jwt.sign({ id: user.id, role: user.role }, process.env.secret, { expiresIn: "2h" })
     res.status(200).send({
-      id: id,
-      token: token
+      status: "success",
+      message: "Login successful",
+      data: {
+        token: token,
+        userId: user.id,
+        role: user.role
+      },
+      meta: null
     })
     return
   } catch (error) {
-    console.log("Error from the Database while making the JWT: ", error)
-    res.status(500).send({ message: "Error from the Database while adding the user: " })
+    console.log("Error during login: ", error)
+    res.status(500).send({ message: "Error from the Database while logging in" })
     return
   }
-
 }
