@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { allTrips, tripById } from "../controlers/trips_controlers.js";
+import { getVisibleTrips, tripById } from "../controlers/trips_controlers.js";
 
 const tripsRouter = Router()
 
-tripsRouter.get("/", allTrips)
+tripsRouter.get("/", getVisibleTrips)
 tripsRouter.get("/:id", tripById)
 
 export default tripsRouter
