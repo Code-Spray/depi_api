@@ -1,8 +1,7 @@
 import "dotenv/config"
 import cors from "cors"
 import express from "express"
-import { testDatabase } from "./db"
-import { con } from "./db"
+import { testDatabase,con } from "./db"
 import authRouter from "./routes/auth_routes"
 
 const app = express()
@@ -28,13 +27,10 @@ app.get("/", (req, res) => {
 app.use("/auth", authRouter)
 
 
-
-
 app.use((req, res, next) => {
   res.status(404).send({ message: "the endpoin-t doesn't exist" })
 })
 
-
-const port = process.env.port || 3100
+const port = process.env.port || 3000
 
 app.listen(port, () => { console.log("Server is running") })

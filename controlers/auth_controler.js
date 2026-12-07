@@ -5,17 +5,17 @@ import { con } from "../db"
 
 export async function signup(req, res) {
   console.log(req.body)
-  let user_info = {}
+  // let user_info = {}
 
-  try {
-    user_info = checkUserBody(req.body, ["nickname", "username", "email", "password"])
-  } catch (error) {
-    console.log("Error in request body : ", error.message)
-    res.status(400).send({ message: error.message })
-    return
-  }
+  // try {
+  //   user_info = checkUserBody(req.body, ["nickname", "username", "email", "password"])
+  // } catch (error) {
+  //   console.log("Error in request body : ", error.message)
+  //   res.status(400).send({ message: error.message })
+  //   return
+  // }
 
-  let { nickname, username, email, password } = user_info
+  let { nickname, username, email, password } = req.body
 
   try {
     password = await bc.hash(password, 5)
@@ -78,17 +78,17 @@ export async function signup(req, res) {
 export async function login(req, res){
   console.log(req.body)
 
-  let user_info = {}
-  let id
-  try {
-    user_info = checkUserBody(req.body, ["username", "password"])
-  } catch (error) {
-    console.log("Error in request body : ", error.message)
-    res.status(400).send({ message: error.message })
-    return
-  }
+  // let user_info = {}
+  // let id
+  // try {
+  //   user_info = checkUserBody(req.body, ["username", "password"])
+  // } catch (error) {
+  //   console.log("Error in request body : ", error.message)
+  //   res.status(400).send({ message: error.message })
+  //   return
+  // }
 
-  let { username, password } = user_info
+  let { username, password } = req.body
 
   try {
     const usernameCheckq = `SELECT * FROM users_data WHERE username = $1`
