@@ -104,14 +104,3 @@ export function requireRole(...allowedRoles) {
     }
   }
 }
-
-// export function validateBody(fields) {
-//   return (req, res, next) => {
-//     try {
-//       checkUserBody(req.body, fields)
-//       next()
-//     } catch (error) {
-//       res.status(400).send({ message: error.message })
-//     }
-//   }
-// }
