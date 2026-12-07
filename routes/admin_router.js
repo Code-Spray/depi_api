@@ -3,6 +3,7 @@ import { addTrip, getAllTrips, updateTrip, updateTripVisibility, deleteTrip } fr
 import { getAllHotels, addHotel, updateHotel, deleteHotel } from "../controlers/admin/admin_hotels_controler.js";
 import { requireAuth, requireAdmin } from "../middlewares/auth_middleware.js";
 import { getAllReviews, updateReviewVisibility, deleteReview } from "../controlers/admin/admin_reviwes_controler.js";
+import { getAdminBookingById,getAllBookings,updateBookingStatus } from "../controlers/admin/admin_booking_controler.js";
 const adminRouter = Router()
 
 //trips
@@ -23,6 +24,11 @@ adminRouter.delete("/hotels/:id", requireAuth, requireAdmin, deleteHotel)
 adminRouter.get("/reviews", requireAuth, requireAdmin, getAllReviews)
 adminRouter.patch("/reviews/:id/visibility", requireAuth, requireAdmin, updateReviewVisibility)
 adminRouter.delete("/reviews/:id", requireAuth, requireAdmin, deleteReview)
+
+//booking
+adminRouter.get("/booking", requireAuth, requireAdmin, getAllBookings)
+adminRouter.get("/booking/:id", requireAuth, requireAdmin, getAdminBookingById)
+adminRouter.patch("/booking/:id/status", requireAuth, requireAdmin, updateBookingStatus)
 
 
 export default adminRouter
