@@ -3,6 +3,6 @@ import { allTrips } from "../controlers/trips_controlers.js";
 
 const tripsRouter = Router()
 
-tripsRouter.get("/trips",allTrips)
+tripsRouter.get("/",allTrips)
 
 export default tripsRouter
