@@ -42,7 +42,7 @@ export async function signup(req, res) {
     const addingResult = await con.query(insertq, values)
     try {
       const newUserId = addingResult.rows[0].id
-      let token = jwt.sign({ id: newUserId, roll: "normalUser" }, process.env.secret, { expiresIn: "2h" })
+      let token = jwt.sign({ id: newUserId, roll: "user" }, process.env.secret, { expiresIn: "2h" })
       res.status(201).send({
         id: newUserId,
         token: token
@@ -97,7 +97,7 @@ export async function login(req, res) {
   }
 
   try {
-    let token = jwt.sign({ "id": id, "roll": "normalUser" }, process.env.secret, { expiresIn: "2h" })
+    let token = jwt.sign({ "id": id, "roll": "user" }, process.env.secret, { expiresIn: "2h" })
     res.status(200).send({
       id: id,
       token: token

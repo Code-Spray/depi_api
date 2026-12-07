@@ -3,6 +3,7 @@ import cors from "cors"
 import express from "express"
 import { testDatabaseConection,con } from "./db.js"
 import authRouter from "./routes/auth_routes.js"
+import userRouter from "./routes/user_router.js"
 import tripsRouter from "./routes/trips_routes.js"
 
 
@@ -27,6 +28,8 @@ app.get("/", (req, res) => {
 })
 
 app.use("/auth", authRouter)
+
+app.use("/user",userRouter)
 
 app.use("/trips",tripsRouter)
 
