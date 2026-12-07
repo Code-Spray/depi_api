@@ -7,6 +7,7 @@ import userRouter from "./routes/user_router.js"
 import tripsRouter from "./routes/trips_routes.js"
 import bookingRouter from "./routes/booking_routes.js"
 import reviewsRouter from "./routes/reviews_router.js"
+import adminRouter from "./routes/admin_router.js"
 
 const app = express()
 
@@ -37,6 +38,8 @@ app.use("/trips", tripsRouter)
 app.use("/booking", bookingRouter)
 
 app.use("/reviews", reviewsRouter)
+
+app.use("/admin", adminRouter)
 
 
 app.use((req, res, next) => {

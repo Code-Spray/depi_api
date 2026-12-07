@@ -90,17 +90,14 @@ export function requireAuth(req, res, next) {
   }
 }
 
-export function requireRole(...allowedRoles) {
-  return (req, res, next) => {
-    try {
-      const user = auth(req.headers)
-      if (!allowedRoles.includes(user.role)) {
-        return res.status(403).send({ message: "Forbidden: insufficient role" })
-      }
-      req.user = user
-      next()
-    } catch {
-      return res.status(401).send({ message: "unauthorized" })
-    }
+export function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).send({ status: "fail", message: "unauthorized" })
   }
+
+  if (req.user.role !== "admin") {
+    return res.status(403).send({ status: "fail", message: "Forbidden: Admins only" })
+  }
+
+  next()
 }
