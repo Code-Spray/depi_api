@@ -314,3 +314,66 @@ export async function updateTrip(req, res) {
     client.release()
   }
 }
+
+
+export async function updateTripVisibility(req, res) {
+  const id = Number(req.params.id)
+  if (!isPositiveInt(id)) {
+    return res.status(400).send({ status: "fail", message: "Invalid trip ID" })
+  }
+
+  const isVisible = req.body?.isVisible
+  if (typeof isVisible !== "boolean") {
+    return res.status(400).send({ status: "fail", message: "isVisible must be a boolean" })
+  }
+
+  try {
+    const updateResult = await con.query(
+      "UPDATE trips SET is_visible = $1 WHERE id = $2 RETURNING id",
+      [isVisible, id]
+    )
+
+    if (updateResult.rowCount === 0) {
+      return res.status(404).send({ status: "fail", message: "Trip not found" })
+    }
+
+    const trip = await fetchTripWithItinerary(id)
+    return res.status(200).send({
+      status: "success",
+      message: "Trip visibility updated successfully",
+      data: trip,
+      meta: null
+    })
+  } catch (err) {
+    console.log("Error from the Database while updating trip visibility: ", err)
+    return res.status(500).send({ status: "fail", message: "Error from the Database while updating trip visibility" })
+  }
+}
+
+export async function deleteTrip(req, res) {
+  const id = Number(req.params.id)
+  if (!isPositiveInt(id)) {
+    return res.status(400).send({ status: "fail", message: "Invalid trip ID" })
+  }
+
+  try {
+    const deleteResult = await con.query(
+      "DELETE FROM trips WHERE id = $1 RETURNING id",
+      [id]
+    )
+
+    if (deleteResult.rowCount === 0) {
+      return res.status(404).send({ status: "fail", message: "Trip not found" })
+    }
+
+    return res.status(200).send({
+      status: "success",
+      message: "Trip deleted successfully",
+      data: { id },
+      meta: null
+    })
+  } catch (err) {
+    console.log("Error from the Database while deleting trip: ", err)
+    return res.status(500).send({ status: "fail", message: "Error from the Database while deleting trip" })
+  }
+}
