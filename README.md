@@ -19,7 +19,7 @@ depi_api/
 │   ├── auth_controler.js           # signup, login
 │   ├── user_controler.js           # get user by id
 │   ├── trips_controlers.js         # public trip listing and details
-│   ├── booking_controler.js        # create booking, get booking by id
+│   ├── booking_controler.js        # create booking, get user bookings, get booking by id
 │   ├── reviews_controler.js        # add review, list visible reviews for a trip
 │   └── admin/
 │       ├── admin_trips_controler.js
@@ -514,6 +514,52 @@ Trips that used the hotel stay, and their `hotel_id` becomes `null`. No body.
 
 ## 06. Bookings
 
+### GET /booking (JWT)
+
+Returns all bookings for the logged-in user, newest first. The user ID comes from the token.
+
+**Query parameters (optional)**
+- `page`: default `1`
+- `limit`: default `10`, max `100`
+- `status`: `New`, `Contacted`, `Confirmed`, or `Cancelled`
+
+**Response: 200 OK**
+
+```json
+{
+  "status": "success",
+  "message": "Bookings fetched successfully",
+  "data": [
+    {
+      "id": 101,
+      "userId": 12,
+      "status": "New",
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "trip": {
+        "id": 1,
+        "title": "Sharm Weekend",
+        "destination": "Sharm El Sheikh",
+        "price": "5500.00",
+        "duration_days": 3,
+        "image_url": null
+      },
+      "fullName": "Ahmed Ali",
+      "email": "ahmed@example.com",
+      "phone": "01098765432",
+      "travelersCount": 2,
+      "travelDate": "2027-01-15",
+      "notes": "Need a double room"
+    }
+  ],
+  "meta": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+}
+```
+
+**Errors**
+- `400 { "status": "fail", "message": "status must be one of: New, Contacted, Confirmed, Cancelled" }`
+- `401 { "status": "fail", "message": "unauthorized" }`
+- `500 { "status": "fail", "message": "Error from the Database while getting bookings" }`
+
 ### POST /booking (JWT)
 
 Creates a booking for the logged-in user. The user ID comes from the token.
@@ -859,6 +905,7 @@ The placeholder table `kb_chunks` (in `schema/03_chatbot_kb.sql`) needs `pgvecto
 | POST | /admin/hotels | Admin | Done |
 | PUT | /admin/hotels/:id | Admin | Done |
 | DELETE | /admin/hotels/:id | Admin | Done |
+| GET | /booking | JWT | Done |
 | POST | /booking | JWT | Done |
 | GET | /booking/:id | Owner or Admin | Done |
 | GET | /admin/booking | Admin | Done |
