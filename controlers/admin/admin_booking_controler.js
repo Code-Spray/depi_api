@@ -1,4 +1,5 @@
 import { con } from "../../db.js"
+import { logger } from "../../utils/logger.js"
 
 const MAX_LIMIT = 100
 const BOOKING_STATUSES = ["New", "Contacted", "Confirmed", "Cancelled"]
@@ -53,7 +54,7 @@ export async function getAllBookings(req, res) {
       }
     })
   } catch (err) {
-    console.log("Error from the Database while getting admin bookings: ", err)
+    logger.error("Error from the Database while getting admin bookings", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting bookings" })
   }
 }
@@ -104,7 +105,7 @@ export async function getAdminBookingById(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while getting admin booking: ", err)
+    logger.error("Error from the Database while getting admin booking", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting booking" })
   }
 }
@@ -143,7 +144,7 @@ export async function updateBookingStatus(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while updating booking status: ", err)
+    logger.error("Error from the Database while updating booking status", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while updating booking status" })
   }
 }

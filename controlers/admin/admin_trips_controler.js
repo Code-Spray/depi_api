@@ -1,4 +1,5 @@
 import { con } from "../../db.js"
+import { logger } from "../../utils/logger.js"
 
 const MAX_LIMIT = 100
 
@@ -186,7 +187,7 @@ export async function getAllTrips(req, res) {
       }
     })
   } catch (error) {
-    console.log("Error from the Database while getting admin trips: ", error)
+    logger.error("Error from the Database while getting admin trips", error)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting trips" })
   }
 }
@@ -235,7 +236,7 @@ export async function addTrip(req, res) {
     })
   } catch (err) {
     await client.query("ROLLBACK")
-    console.log("Error from the Database while creating trip: ", err)
+    logger.error("Error from the Database while creating trip", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while creating trip" })
   } finally {
     client.release()
@@ -308,7 +309,7 @@ export async function updateTrip(req, res) {
     })
   } catch (err) {
     await client.query("ROLLBACK")
-    console.log("Error from the Database while updating trip: ", err)
+    logger.error("Error from the Database while updating trip", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while updating trip" })
   } finally {
     client.release()
@@ -345,7 +346,7 @@ export async function updateTripVisibility(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while updating trip visibility: ", err)
+    logger.error("Error from the Database while updating trip visibility", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while updating trip visibility" })
   }
 }
@@ -373,7 +374,7 @@ export async function deleteTrip(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while deleting trip: ", err)
+    logger.error("Error from the Database while deleting trip", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while deleting trip" })
   }
 }

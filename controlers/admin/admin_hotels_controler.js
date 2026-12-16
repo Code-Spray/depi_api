@@ -1,4 +1,5 @@
 import { con } from "../../db.js"
+import { logger } from "../../utils/logger.js"
 
 const MAX_LIMIT = 100
 
@@ -90,7 +91,7 @@ export async function getAllHotels(req, res) {
       }
     })
   } catch (err) {
-    console.log("Error from the Database while getting hotels: ", err)
+    logger.error("Error from the Database while getting hotels", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting hotels" })
   }
 }
@@ -116,7 +117,7 @@ export async function addHotel(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while creating hotel: ", err)
+    logger.error("Error from the Database while creating hotel", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while creating hotel" })
   }
 }
@@ -158,7 +159,7 @@ export async function updateHotel(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while updating hotel: ", err)
+    logger.error("Error from the Database while updating hotel", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while updating hotel" })
   }
 }
@@ -186,7 +187,7 @@ export async function deleteHotel(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while deleting hotel: ", err)
+    logger.error("Error from the Database while deleting hotel", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while deleting hotel" })
   }
 }

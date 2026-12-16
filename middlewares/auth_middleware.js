@@ -1,5 +1,6 @@
 import val from "validator"
 import jwt from "jsonwebtoken";
+import { logger } from "../utils/logger.js";
 
 
 export function checkUserBody(validationOb, fields) {
@@ -60,10 +61,9 @@ export function auth(headers) {
 
   try {
     const user = jwt.verify(token, process.env.secret)
-    console.log("Authunticated : ", user)
     return user
   } catch (error) {
-    console.log("unauthorized : ", error)
+    logger.warn(`Unauthorized access attempt: ${error.message}`)
     throw new Error("unauthorized");
   }
 }

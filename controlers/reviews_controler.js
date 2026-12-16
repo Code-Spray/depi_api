@@ -1,4 +1,5 @@
 import { con } from "../db.js"
+import { logger } from "../utils/logger.js"
 
 export async function addReview(req, res) {
   const tripId = Number(req.body.tripId)
@@ -39,7 +40,7 @@ export async function addReview(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while adding review: ", err)
+    logger.error("Error from the Database while adding review", err)
     return res.status(500).send({ message: "Error from the Database while adding review" })
   }
 }
@@ -73,7 +74,7 @@ export async function getTripReviews(req, res) {
       }
     })
   } catch (err) {
-    console.log("Error from the Database while getting trip reviews: ", err)
+    logger.error("Error from the Database while getting trip reviews", err)
     return res.status(500).send({ message: "Error from the Database while getting trip reviews" })
   }
 }

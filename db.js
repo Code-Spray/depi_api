@@ -1,5 +1,6 @@
 import pg from "pg"
 import "dotenv/config"
+import { logger } from "./utils/logger.js"
 
 
 const { Pool } = pg
@@ -10,10 +11,9 @@ export const con = new Pool({
 
 export async function testDatabaseConection() {
   try {
-    const result = await con.query("SELECT NOW()")
-    console.log(result.rows)
-    console.log("the conection is good")
+    await con.query("SELECT NOW()")
+    logger.info("Database connection is good")
   } catch (error) {
-    console.log("there is an error in the conection : ", error)
+    logger.error("Database connection failed", error)
   }
 }

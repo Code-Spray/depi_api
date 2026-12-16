@@ -2,16 +2,15 @@ import "dotenv/config"
 import bc from "bcrypt"
 import jwt from "jsonwebtoken"
 import { con } from "../db.js"
+import { logger } from "../utils/logger.js"
 
 export async function signup(req, res) {
-  console.log(req.body)
-
   let { nickname, username, email, password } = req.body
 
   try {
     password = await bc.hash(password, 5)
   } catch (error) {
-    console.log("Error from the server that the hashing faild exists: ", error)
+    logger.error("Password hashing failed during signup", error)
     res.status(500).send({ message: "Error from the server " })
     return
   }
@@ -23,12 +22,12 @@ export async function signup(req, res) {
     let values = [username, email]
     const selectResult = await con.query(selectq, values)
     if (selectResult.rowCount > 0) {
-      console.log("The username or email already exists")
+      logger.warn(`Signup failed: username '${username}' or email '${email}' already exists`)
       res.status(409).send({ message: "The username or email already exists" })
       return
     }
   } catch (error) {
-    console.log("Error from the Database while checking if the user already exists: ", error)
+    logger.error("Database error while checking existing user during signup", error)
     res.status(500).send({ message: "Error from the Database while checking if the user already exists: " })
     return
   }
@@ -43,6 +42,7 @@ export async function signup(req, res) {
     try {
       const newUser = addingResult.rows[0]
       let token = jwt.sign({ id: newUser.id, role: newUser.role }, process.env.secret, { expiresIn: "2h" })
+      logger.info(`New user registered: ID ${newUser.id}, username '${username}', role '${newUser.role}'`)
       res.status(201).send({
         status: "success",
         message: "User registered successfully",
@@ -55,12 +55,12 @@ export async function signup(req, res) {
       })
       return
     } catch (error) {
-      console.log("Error from the Database while making the JWT: ", error)
+      logger.error("JWT generation failed during signup", error)
       res.status(500).send({ message: "Error from the Database while adding the user: " })
       return
     }
   } catch (error) {
-    console.log("Error from the Database while adding the user: ", error)
+    logger.error("Database error while adding new user", error)
     res.status(500).send({ message: "Error from the Database while adding the user: " })
     return
   }
@@ -68,7 +68,6 @@ export async function signup(req, res) {
 }
 
 export async function login(req, res) {
-  console.log(req.body)
   const { username, password } = req.body
 
   try {
@@ -76,7 +75,7 @@ export async function login(req, res) {
     const userResult = await con.query(userQuery, [username])
 
     if (userResult.rowCount <= 0) {
-      console.log("the username Incorrect")
+      logger.warn(`Login failed: username '${username}' not found`)
       res.status(401).send({ message: "the username or password is Incorrect" })
       return
     }
@@ -84,12 +83,13 @@ export async function login(req, res) {
     const user = userResult.rows[0]
     const isPasswordValid = await bc.compare(password, user.password)
     if (!isPasswordValid) {
-      console.log("the password Incorrect")
+      logger.warn(`Login failed: incorrect password for username '${username}'`)
       res.status(401).send({ message: "the username or password is Incorrect" })
       return
     }
 
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.secret, { expiresIn: "2h" })
+    logger.info(`User logged in: ID ${user.id}, username '${username}', role '${user.role}'`)
     res.status(200).send({
       status: "success",
       message: "Login successful",
@@ -102,7 +102,7 @@ export async function login(req, res) {
     })
     return
   } catch (error) {
-    console.log("Error during login: ", error)
+    logger.error("Database error during login", error)
     res.status(500).send({ message: "Error from the Database while logging in" })
     return
   }

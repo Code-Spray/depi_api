@@ -1,4 +1,5 @@
 import { con } from "../db.js";
+import { logger } from "../utils/logger.js";
 
 export async function getUserData(req,res) {
   const id = Number(req.params.id)
@@ -21,7 +22,7 @@ export async function getUserData(req,res) {
     }
     res.status(200).send(result.rows[0])
   } catch (error) {
-    console.log("Error from the Database while getting the user: ", error)
+    logger.error("Error from the Database while getting the user", error)
     res.status(500).send({ message: "Error from the Database while getting the user" })
   }
 }

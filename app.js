@@ -3,6 +3,7 @@ import cors from "cors"
 import express from "express"
 import { testDatabaseConection, con } from "./db.js"
 import { optionalAuth } from "./middlewares/auth_middleware.js"
+import { logger } from "./utils/logger.js"
 import authRouter from "./routes/auth_routes.js"
 import userRouter from "./routes/user_router.js"
 import tripsRouter from "./routes/trips_routes.js"
@@ -47,7 +48,8 @@ app.use(async (req, res, next) => {
     }
   }
 
-  console.log(`[${req.method} ${req.originalUrl}] | IP: ${ip} | ${authInfo}`)
+  logger.separator()
+  logger.info(`[${req.method} ${req.originalUrl}] | IP: ${ip} | ${authInfo}`)
   next()
 })
 
@@ -75,4 +77,4 @@ app.use((req, res, next) => {
 
 const port = process.env.port || 3000
 
-app.listen(port, () => { console.log("Server is running") })
+app.listen(port, () => { logger.info(`Server is running on port ${port}`) })

@@ -1,4 +1,5 @@
 import { con } from "../db.js"
+import { logger } from "../utils/logger.js"
 
 const itinerarySql = `
   COALESCE(
@@ -52,7 +53,7 @@ export async function getVisibleTrips(req, res) {
       }
     })
   } catch (error) {
-    console.log("Error from the Database while getting the trips: ", error)
+    logger.error("Error from the Database while getting the trips", error)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting the trips" })
   }
 }
@@ -87,7 +88,7 @@ export async function tripById(req, res) {
       data: selectResult.rows[0]
     })
   } catch (error) {
-    console.log("Error from the Database while getting the trip: ", error)
+    logger.error("Error from the Database while getting the trip", error)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting the trip" })
   }
 }

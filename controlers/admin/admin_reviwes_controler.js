@@ -1,4 +1,5 @@
 import { con } from "../../db.js"
+import { logger } from "../../utils/logger.js"
 
 const MAX_LIMIT = 100
 
@@ -46,7 +47,7 @@ export async function getAllReviews(req, res) {
       }
     })
   } catch (err) {
-    console.log("Error from the Database while getting admin reviews: ", err)
+    logger.error("Error from the Database while getting admin reviews", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting reviews" })
   }
 }
@@ -82,7 +83,7 @@ export async function updateReviewVisibility(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while updating review visibility: ", err)
+    logger.error("Error from the Database while updating review visibility", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while updating review visibility" })
   }
 }
@@ -110,7 +111,7 @@ export async function deleteReview(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while deleting review: ", err)
+    logger.error("Error from the Database while deleting review", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while deleting review" })
   }
 }

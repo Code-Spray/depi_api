@@ -1,4 +1,5 @@
 import { con } from "../db.js"
+import { logger } from "../utils/logger.js"
 
 const MAX_LIMIT = 100
 const BOOKING_STATUSES = ["New", "Contacted", "Confirmed", "Cancelled"]
@@ -84,7 +85,7 @@ export async function getUserBookings(req, res) {
       }
     })
   } catch (err) {
-    console.log("Error from the Database while getting user bookings: ", err)
+    logger.error("Error from the Database while getting user bookings", err)
     return res.status(500).send({ status: "fail", message: "Error from the Database while getting bookings" })
   }
 }
@@ -126,7 +127,7 @@ export async function createBooking(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while creating booking: ", err)
+    logger.error("Error from the Database while creating booking", err)
     return res.status(500).send({ message: "Error from the Database while creating booking" })
   }
 }
@@ -188,7 +189,7 @@ export async function getBookingById(req, res) {
       meta: null
     })
   } catch (err) {
-    console.log("Error from the Database while getting booking: ", err)
+    logger.error("Error from the Database while getting booking", err)
     return res.status(500).send({ message: "Error from the Database while getting booking" })
   }
 }
